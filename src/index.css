@@ -1,0 +1,386 @@
+:root {
+  --primary: #3182f6;
+  --primary-dark: #1b64da;
+  --primary-soft: #e8f1fd;
+  --ink: #191f28;
+  --text-strong: #191f28;
+  --text-weak: #8b95a1;
+  --line: #e5e8eb;
+  --bg: #ffffff;
+  --bg-soft: #f2f4f6;
+  --success: #00c471;
+  --danger: #f04452;
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-strong);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg-soft);
+  overscroll-behavior: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* ---------- 앱 셸 ---------- */
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100%;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.app__header {
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.app__back {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-strong);
+  padding: 4px 8px 4px 0;
+}
+
+.app__title {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.app__body {
+  flex: 1;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+/* ---------- 타이포 ---------- */
+.h1 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.subtle {
+  color: var(--text-weak);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ---------- 버튼 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 700;
+  transition: transform 0.06s ease, background 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.btn--primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn--primary:active {
+  background: var(--primary-dark);
+}
+.btn--ghost {
+  background: var(--bg-soft);
+  color: var(--text-strong);
+}
+.btn--block {
+  width: 100%;
+}
+.btn--sm {
+  height: 40px;
+  font-size: 14px;
+  border-radius: var(--radius-sm);
+  padding: 0 14px;
+}
+
+/* ---------- 입력 ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.input {
+  height: 56px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg);
+  transition: border-color 0.15s ease;
+  width: 100%;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.input__count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--text-weak);
+}
+
+/* ---------- 시안 갤러리 ---------- */
+.gallery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.card {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.06s ease;
+}
+.card:active {
+  transform: scale(0.99);
+}
+.card--selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.card__preview {
+  aspect-ratio: 16 / 10;
+  background: var(--bg-soft);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.card__preview svg {
+  width: 90%;
+  height: 90%;
+}
+.card__name {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+}
+.card__desc {
+  font-size: 12px;
+  color: var(--text-weak);
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* ---------- 사인 캔버스 ---------- */
+.stage {
+  background: var(--bg-soft);
+  border-radius: var(--radius);
+  padding: 8px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.stage svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------- 컨트롤 바 ---------- */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.controls__spacer {
+  flex: 1;
+}
+.iconbtn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--text-strong);
+}
+.iconbtn--primary {
+  background: var(--primary);
+  color: #fff;
+}
+.segment {
+  display: inline-flex;
+  background: var(--bg-soft);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 2px;
+}
+.segment button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-weak);
+}
+.segment button.is-active {
+  background: var(--bg);
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- 진행 표시 ---------- */
+.progress {
+  font-size: 13px;
+  color: var(--text-weak);
+  font-weight: 600;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.dot.is-done {
+  background: var(--success);
+}
+.dot.is-current {
+  background: var(--primary);
+}
+
+/* ---------- 피드백 배너 ---------- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+}
+.banner__icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.banner--success {
+  background: rgba(0, 196, 113, 0.12);
+  color: #00994f;
+}
+.banner--retry {
+  background: rgba(240, 68, 82, 0.1);
+  color: #d63a46;
+}
+.banner--info {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+/* ---------- 로딩 ---------- */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px 0;
+  color: var(--text-weak);
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--primary-soft);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+.row > * {
+  flex: 1;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.err {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}

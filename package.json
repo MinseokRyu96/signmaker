@@ -1,0 +1,30 @@
+{
+  "name": "signmaker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI 사인 제작기 — 앱인토스(Apps in Toss) 미니앱. 이름을 입력하면 4개의 사인 시안을 제안하고, 획순 애니메이션과 트레이싱 연습을 제공합니다.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "ait:dev": "ait dev",
+    "ait:build": "ait build"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^2.10.7",
+    "opentype.js": "^2.0.0",
+    "perfect-freehand": "^1.2.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/opentype.js": "^1.3.8",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
+}
