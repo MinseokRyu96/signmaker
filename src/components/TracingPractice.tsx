@@ -236,10 +236,10 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
           </div>
           {saved && <p className="subtle">내가 따라 그린 사인이 저장되었어요.</p>}
           <div className="row">
-            <button className="btn btn--ghost btn--sm" onClick={clearAll}>
+            <button className="btn btn--ghost" onClick={clearAll}>
               다시 그리기
             </button>
-            <button className="btn btn--primary btn--block" onClick={onComplete}>
+            <button className="btn btn--primary" onClick={onComplete}>
               다음으로
             </button>
           </div>
