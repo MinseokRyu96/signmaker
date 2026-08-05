@@ -10,10 +10,20 @@ export const FONTS: FontDef[] = [
   { key: 'greatvibes', label: 'Great Vibes', file: 'fonts/GreatVibes-Regular.ttf', script: 'latin', strokeScale: 1.0 },
   { key: 'sacramento', label: 'Sacramento', file: 'fonts/Sacramento-Regular.ttf', script: 'latin', strokeScale: 1.15 },
   { key: 'parisienne', label: 'Parisienne', file: 'fonts/Parisienne-Regular.ttf', script: 'latin', strokeScale: 1.05 },
+  { key: 'alexbrush', label: 'Alex Brush', file: 'fonts/AlexBrush-Regular.ttf', script: 'latin', strokeScale: 1.1 },
+  { key: 'dancingscript', label: 'Dancing Script', file: 'fonts/DancingScript-Regular.ttf', script: 'latin', strokeScale: 1.0 },
+  { key: 'allura', label: 'Allura', file: 'fonts/Allura-Regular.ttf', script: 'latin', strokeScale: 1.05 },
+  { key: 'tangerine', label: 'Tangerine', file: 'fonts/Tangerine-Regular.ttf', script: 'latin', strokeScale: 1.4 },
+  { key: 'pinyonscript', label: 'Pinyon Script', file: 'fonts/PinyonScript-Regular.ttf', script: 'latin', strokeScale: 1.1 },
   // 한글
   { key: 'nanumpen', label: '나눔손글씨 펜', file: 'fonts/NanumPenScript-Regular.ttf', script: 'ko', strokeScale: 1.2 },
   { key: 'nanumbrush', label: '나눔손글씨 붓', file: 'fonts/NanumBrushScript-Regular.ttf', script: 'ko', strokeScale: 1.35 },
   { key: 'gaegu', label: '개구쟁이', file: 'fonts/Gaegu-Regular.ttf', script: 'ko', strokeScale: 1.25 },
+  { key: 'poorstory', label: '포춘 손글씨', file: 'fonts/PoorStory-Regular.ttf', script: 'ko', strokeScale: 1.1 },
+  { key: 'himelody', label: '하이멜로디', file: 'fonts/HiMelody-Regular.ttf', script: 'ko', strokeScale: 1.15 },
+  { key: 'dongle', label: '동글', file: 'fonts/Dongle-Regular.ttf', script: 'ko', strokeScale: 1.2 },
+  { key: 'singleday', label: '싱글데이', file: 'fonts/SingleDay-Regular.ttf', script: 'ko', strokeScale: 1.15 },
+  { key: 'kiranghaerang', label: '기랑해랑', file: 'fonts/KirangHaerang-Regular.ttf', script: 'ko', strokeScale: 1.2 },
 ];
 
 const FONT_BY_KEY = new Map(FONTS.map((f) => [f.key, f]));

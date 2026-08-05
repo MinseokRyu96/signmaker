@@ -26,6 +26,11 @@ export interface FontDef {
 export interface Stroke {
   d: string;
   kind: 'glyph' | 'decoration';
+  /**
+   * 실제 펜이 지나간 순서의 점열(있으면 애니메이션이 이 순서를 그대로 따라 그린다).
+   * 절차적 한글 붓터치 획에서만 채워지고, 폰트 글리프 기반 획(영문 등)은 없다.
+   */
+  points?: [number, number][];
 }
 
 /** AI가 제안하는 하나의 사인 시안 */

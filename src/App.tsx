@@ -1,19 +1,16 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { SignatureDesign } from './types';
-import { generateDesigns } from './lib/signature';
+import { buildSignDesign } from './lib/signStrokes';
 import { exportPng, exportSvg } from './lib/export';
 import NameInput from './components/NameInput';
-import DesignCard from './components/DesignCard';
 import StrokeAnimator from './components/StrokeAnimator';
 import TracingPractice from './components/TracingPractice';
 import SignatureThumb from './components/SignatureThumb';
 
-type Step = 'input' | 'generating' | 'gallery' | 'animation' | 'practice' | 'done';
+type Step = 'input' | 'animation' | 'practice' | 'done';
 
 const STEP_TITLES: Record<Step, string> = {
   input: 'AI 사인 제작기',
-  generating: '시안 생성 중',
-  gallery: '시안 선택',
   animation: '획순 애니메이션',
   practice: '따라 그리기 연습',
   done: '완성',
@@ -22,27 +19,18 @@ const STEP_TITLES: Record<Step, string> = {
 export default function App() {
   const [step, setStep] = useState<Step>('input');
   const [name, setName] = useState('');
-  const [designs, setDesigns] = useState<SignatureDesign[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [design, setDesign] = useState<SignatureDesign | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  const selected = useMemo(
-    () => designs.find((d) => d.id === selectedId) ?? null,
-    [designs, selectedId],
-  );
-
-  const handleGenerate = useCallback(async (value: string) => {
+  const handleGenerate = useCallback((value: string) => {
     setError(null);
     setName(value);
-    setStep('generating');
     try {
-      const result = await generateDesigns(value);
-      setDesigns(result);
-      setSelectedId(result[0]?.id ?? null);
-      setStep('gallery');
+      setDesign(buildSignDesign(value, 'sign'));
+      setStep('animation');
     } catch (e) {
-      setError(e instanceof Error ? e.message : '시안 생성에 실패했어요. 다시 시도해 주세요.');
+      setError(e instanceof Error ? e.message : '사인 생성에 실패했어요. 다시 시도해 주세요.');
       setStep('input');
     }
   }, []);
@@ -50,14 +38,12 @@ export default function App() {
   const goBack = useCallback(() => {
     setStep((s) => {
       switch (s) {
-        case 'gallery':
-          return 'input';
         case 'animation':
-          return 'gallery';
+          return 'input';
         case 'practice':
           return 'animation';
         case 'done':
-          return 'animation';
+          return 'practice';
         default:
           return s;
       }
@@ -65,20 +51,20 @@ export default function App() {
   }, []);
 
   const handleExportSvg = useCallback(() => {
-    if (selected) exportSvg(selected, name);
-  }, [selected, name]);
+    if (design) exportSvg(design, name);
+  }, [design, name]);
 
   const handleExportPng = useCallback(async () => {
-    if (!selected) return;
+    if (!design) return;
     setExporting(true);
     try {
-      await exportPng(selected, name);
+      await exportPng(design, name);
     } finally {
       setExporting(false);
     }
-  }, [selected, name]);
+  }, [design, name]);
 
-  const showBack = step !== 'input' && step !== 'generating';
+  const showBack = step !== 'input';
 
   return (
     <div className="app">
@@ -96,38 +82,19 @@ export default function App() {
           <NameInput initialValue={name} loading={false} error={error} onSubmit={handleGenerate} />
         )}
 
-        {step === 'generating' && (
-          <div className="loading">
-            <div className="spinner" />
-            <p className="subtle">
-              <b>{name}</b> 님의 사인을 만들고 있어요…
-            </p>
-          </div>
-        )}
-
-        {step === 'gallery' && (
+        {step === 'animation' && (
           <div className="stack" style={{ gap: 16 }}>
             <div className="stack" style={{ gap: 4 }}>
-              <h2 className="h1">마음에 드는 시안을 골라주세요</h2>
-              <p className="subtle">시안을 선택하면 획순 애니메이션을 볼 수 있어요.</p>
+              <h2 className="h1">획순 애니메이션</h2>
+              <p className="subtle">펜이 <b>{name}</b> 사인을 써 내려가는 순서를 확인해보세요.</p>
             </div>
-            <div className="gallery">
-              {designs.map((d) => (
-                <DesignCard
-                  key={d.id}
-                  design={d}
-                  selected={d.id === selectedId}
-                  onSelect={() => setSelectedId(d.id)}
-                />
-              ))}
-            </div>
+            <StrokeAnimator name={name} />
             <div className="stack">
-              <button
-                className="btn btn--primary btn--block"
-                disabled={!selected}
-                onClick={() => setStep('animation')}
-              >
-                획순 애니메이션 보기
+              <button className="btn btn--primary btn--block" onClick={() => setStep('practice')}>
+                따라 그리기 연습하기
+              </button>
+              <button className="btn btn--ghost btn--block" onClick={() => setStep('done')}>
+                저장 / 다운로드
               </button>
               <button className="btn btn--ghost btn--block" onClick={() => setStep('input')}>
                 다른 이름으로 만들기
@@ -136,45 +103,34 @@ export default function App() {
           </div>
         )}
 
-        {step === 'animation' && selected && (
-          <div className="stack" style={{ gap: 16 }}>
-            <div className="stack" style={{ gap: 4 }}>
-              <h2 className="h1">{selected.styleName}</h2>
-              <p className="subtle">획이 그려지는 순서를 확인해보세요.</p>
-            </div>
-            <StrokeAnimator design={selected} />
-            <div className="stack">
-              <button className="btn btn--primary btn--block" onClick={() => setStep('practice')}>
-                따라 그리기 연습하기
-              </button>
-              <button className="btn btn--ghost btn--block" onClick={() => setStep('done')}>
-                저장 / 다운로드
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 'practice' && selected && (
+        {step === 'practice' && design && (
           <div className="stack" style={{ gap: 16 }}>
             <div className="stack" style={{ gap: 4 }}>
               <h2 className="h1">사인 따라 그리기</h2>
-              <p className="subtle">가이드 획을 따라 그리면 획별로 채점해드려요.</p>
+              <p className="subtle">획순대로 회색 실루엣을 따라 이어서 그려보세요.</p>
             </div>
-            <TracingPractice design={selected} onComplete={() => setStep('done')} />
+            <TracingPractice design={design} name={name} onComplete={() => setStep('done')} />
           </div>
         )}
 
-        {step === 'done' && selected && (
-          <div className="stack" style={{ gap: 16 }}>
-            <div className="banner banner--success">
-              <span className="banner__icon" aria-hidden>
+        {step === 'done' && design && (
+          <div className="done">
+            <div className="done__hero">
+              <div className="done__badge" aria-hidden>
                 🎉
-              </span>
-              <span>사인이 완성되었어요! 워터마크 없이 저장할 수 있어요.</span>
+              </div>
+              <h2 className="h1">사인 완성!</h2>
+              <p className="subtle">워터마크 없이 저장하고 어디서나 사용하세요.</p>
             </div>
-            <div className="stage">
-              <SignatureThumb design={selected} />
+
+            <div className="stack" style={{ gap: 10 }}>
+              <div className="result-paper">
+                <SignatureThumb design={design} />
+                <span className="result-paper__line" aria-hidden />
+              </div>
+              <p className="result-caption">{name} 님의 사인</p>
             </div>
+
             <div className="stack">
               <div className="row">
                 <button className="btn btn--primary" onClick={handleExportSvg}>
@@ -192,8 +148,7 @@ export default function App() {
                 onClick={() => {
                   setStep('input');
                   setName('');
-                  setDesigns([]);
-                  setSelectedId(null);
+                  setDesign(null);
                 }}
               >
                 처음으로

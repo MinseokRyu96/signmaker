@@ -13,7 +13,7 @@ export const DESIGN_PADDING = 40;
 export const MAX_NAME_LENGTH = 12;
 
 /** 생성할 시안 개수 */
-export const DESIGN_COUNT = 4;
+export const DESIGN_COUNT = 10;
 
 /** 트레이싱 채점 설정 */
 export const SCORING = {
@@ -30,6 +30,12 @@ export const SCORING = {
   passScore: 60,
   /** 최소 입력 점 개수(너무 짧은 낙서 방지) */
   minPoints: 8,
+  /**
+   * 기준 획의 시작/끝 지점을 "커버했다"고 인정할 허용 거리.
+   * threshold(passDistanceRatio 기준 거리)에 곱하는 배율.
+   * 이 값보다 시작/끝점에서 멀면 글자를 끝까지 그리지 않은 것으로 보고 불합격 처리한다.
+   */
+  endpointToleranceRatio: 1.5,
 } as const;
 
 /** 획순 애니메이션 설정 */

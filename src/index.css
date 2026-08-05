@@ -384,3 +384,132 @@ button {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ---------- 히어로 (첫 화면) ---------- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 4px;
+}
+.hero__art {
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(155deg, var(--primary-soft) 0%, #f6faff 55%, #ffffff 100%);
+  padding: 20px 18px 16px;
+  overflow: hidden;
+}
+.hero__art::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -30px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, rgba(49, 130, 246, 0.14), transparent 70%);
+}
+.hero__art svg {
+  position: relative;
+  width: 100%;
+  height: 116px;
+  display: block;
+}
+.hero__art path {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: draw 2.1s ease forwards 0.25s;
+}
+.hero__art path.hero__art--u {
+  animation-delay: 1.5s;
+  animation-duration: 1s;
+}
+.hero__badge {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  font-size: 22px;
+  opacity: 0.9;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.hero__title {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: var(--bg-soft);
+  border-radius: 999px;
+  padding: 8px 13px;
+}
+
+/* ---------- 완성 화면 ---------- */
+.done {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.done__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding-top: 4px;
+}
+.done__badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(0, 196, 113, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+.result-paper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(180deg, #ffffff, #fbfcfe);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 10px 34px rgba(25, 31, 40, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 22px 30px;
+  overflow: hidden;
+}
+.result-paper svg {
+  position: relative;
+  width: 86%;
+  height: 66%;
+}
+.result-paper__line {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 24%;
+  height: 1.5px;
+  background: var(--line);
+}
+.result-caption {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-weak);
+  font-weight: 600;
+}
