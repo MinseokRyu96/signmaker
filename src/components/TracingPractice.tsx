@@ -1,34 +1,46 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { getStroke } from 'perfect-freehand';
-import type { SignatureDesign, StrokeScore } from '@/types';
-import { COLORS, SCORING } from '@/constants';
-import { resamplePathElement, scoreStroke, type Pt } from '@/lib/scoring';
+import type { SignatureDesign } from '@/types';
+import { COLORS } from '@/constants';
+import { resampleGuideElements, scoreWhole, type Pt } from '@/lib/scoring';
 import { getSvgPathFromStroke } from '@/lib/freehand';
+import { exportUserTracePng, exportUserTraceSvg } from '@/lib/export';
 
 interface Props {
   design: SignatureDesign;
+  name: string;
   onComplete: () => void;
 }
 
-type StrokeStatus = 'todo' | 'passed' | 'skipped';
+interface CompletedStroke {
+  raw: Pt[];
+  d: string;
+}
 
-type Feedback = { kind: 'success' | 'retry'; text: string; score: number } | null;
+type Phase = 'drawing' | 'result';
 
-export default function TracingPractice({ design, onComplete }: Props) {
+type Feedback = { kind: 'success' | 'retry'; text: string; score: number };
+
+/**
+ * 실제 서명은 글자 수와 상관없이 한 번에 이어서 쓴다.
+ * 그래서 획/글자 단위로 끊어 채점하지 않고, 이름 전체를 한 캔버스에 겹쳐 보여준 뒤
+ * 사용자가 펜을 여러 번 뗐다 붙여가며 자유롭게 이어 쓰고 "완료"를 누르면 전체를 한 번에 채점한다.
+ */
+export default function TracingPractice({ design, name, onComplete }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const guideRefs = useRef<(SVGPathElement | null)[]>([]);
 
-  const strokeCount = design.strokes.length;
-  const [index, setIndex] = useState(0);
-  const [statuses, setStatuses] = useState<StrokeStatus[]>(() => Array(strokeCount).fill('todo'));
+  const [phase, setPhase] = useState<Phase>('drawing');
+  const [completedStrokes, setCompletedStrokes] = useState<CompletedStroke[]>([]);
   const [points, setPoints] = useState<number[][]>([]);
   const [drawing, setDrawing] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [saved, setSaved] = useState<'svg' | 'png' | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const diagonal = useMemo(() => Math.hypot(design.width, design.height), [design.width, design.height]);
-  const freehandSize = design.strokeWidth * 2.2;
-
-  const done = index >= strokeCount;
+  const freehandSize = design.strokeWidth * 1.3;
+  const hasInk = completedStrokes.length > 0 || points.length > 1;
 
   const toSvgPoint = useCallback((clientX: number, clientY: number): Pt => {
     const svg = svgRef.current;
@@ -44,14 +56,13 @@ export default function TracingPractice({ design, onComplete }: Props) {
 
   const handleDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
-      if (done) return;
+      if (phase !== 'drawing') return;
       (e.target as Element).setPointerCapture?.(e.pointerId);
       const { x, y } = toSvgPoint(e.clientX, e.clientY);
       setDrawing(true);
-      setFeedback(null);
       setPoints([[x, y, e.pressure || 0.5]]);
     },
-    [done, toSvgPoint],
+    [phase, toSvgPoint],
   );
 
   const handleMove = useCallback(
@@ -63,70 +74,72 @@ export default function TracingPractice({ design, onComplete }: Props) {
     [drawing, toSvgPoint],
   );
 
-  const finishStroke = useCallback(
-    (advanceIfPass: boolean) => {
-      const guideEl = guideRefs.current[index];
-      if (!guideEl) return;
-      const guidePts = resamplePathElement(guideEl, SCORING.guideSamples);
-      const userPts: Pt[] = points.map(([x, y]) => ({ x, y }));
-      const result: StrokeScore = scoreStroke(userPts, guidePts, diagonal);
-
-      if (result.passed) {
-        setFeedback({ kind: 'success', text: '좋아요! 정확하게 따라 그렸어요', score: result.score });
-        setStatuses((prev) => {
-          const next = [...prev];
-          next[index] = 'passed';
-          return next;
-        });
-        if (advanceIfPass) {
-          window.setTimeout(() => {
-            setPoints([]);
-            setFeedback(null);
-            setIndex((i) => {
-              const ni = i + 1;
-              if (ni >= strokeCount) onComplete();
-              return ni;
-            });
-          }, 700);
-        }
-      } else {
-        setFeedback({
-          kind: 'retry',
-          text: '거의 다 왔어요! 가이드를 따라 한 번 더 그려볼까요?',
-          score: result.score,
-        });
-      }
-    },
-    [diagonal, index, onComplete, points, strokeCount],
-  );
-
+  // 펜을 뗄 때마다(=음절 사이 등) 하나의 스트로크를 확정해 누적한다. 다음 글자로 못 넘어가는 게 아니라
+  // 언제든 다시 이어서 그릴 수 있고, 채점은 "완료"를 눌렀을 때 전체를 한 번에 수행한다.
   const handleUp = useCallback(() => {
     if (!drawing) return;
     setDrawing(false);
-    finishStroke(true);
-  }, [drawing, finishStroke]);
+    if (points.length < 2) {
+      setPoints([]);
+      return;
+    }
+    const outline = getStroke(points, { size: freehandSize, thinning: 0.6, smoothing: 0.5, streamline: 0.5, last: true });
+    const d = getSvgPathFromStroke(outline);
+    const raw: Pt[] = points.map(([x, y]) => ({ x, y }));
+    setCompletedStrokes((prev) => [...prev, { raw, d }]);
+    setPoints([]);
+  }, [drawing, points, freehandSize]);
 
-  const clearCurrent = useCallback(() => {
+  const clearAll = useCallback(() => {
+    setCompletedStrokes([]);
     setPoints([]);
     setFeedback(null);
+    setSaved(null);
+    setPhase('drawing');
   }, []);
 
-  const skipStroke = useCallback(() => {
-    setStatuses((prev) => {
-      const next = [...prev];
-      if (next[index] === 'todo') next[index] = 'skipped';
-      return next;
-    });
-    setPoints([]);
-    setFeedback(null);
-    setIndex((i) => {
-      const ni = i + 1;
-      if (ni >= strokeCount) onComplete();
-      return ni;
-    });
-  }, [index, onComplete, strokeCount]);
+  const finish = useCallback(() => {
+    const guideEls = guideRefs.current.filter((el): el is SVGPathElement => el != null);
+    const guidePoints = resampleGuideElements(guideEls, 240);
+    const userStrokes = completedStrokes.map((s) => s.raw);
+    const result = scoreWhole(userStrokes, guidePoints, diagonal);
 
-  const userPath = useMemo(() => {
+    setFeedback(
+      result.passed
+        ? { kind: 'success', text: '멋져요! 서명을 잘 따라 그렸어요', score: result.score }
+        : { kind: 'retry', text: '조금 더 가이드에 가깝게, 끝까지 이어서 그려볼까요?', score: result.score },
+    );
+    setPhase('result');
+  }, [completedStrokes, diagonal]);
+
+  const handleSaveSvg = useCallback(() => {
+    exportUserTraceSvg(
+      completedStrokes.map((s) => s.d),
+      design.viewBox,
+      design.width,
+      design.height,
+      name,
+    );
+    setSaved('svg');
+  }, [completedStrokes, design, name]);
+
+  const handleSavePng = useCallback(async () => {
+    setExporting(true);
+    try {
+      await exportUserTracePng(
+        completedStrokes.map((s) => s.d),
+        design.viewBox,
+        design.width,
+        design.height,
+        name,
+      );
+      setSaved('png');
+    } finally {
+      setExporting(false);
+    }
+  }, [completedStrokes, design, name]);
+
+  const currentPath = useMemo(() => {
     if (points.length < 2) return '';
     const outline = getStroke(points, {
       size: freehandSize,
@@ -137,6 +150,8 @@ export default function TracingPractice({ design, onComplete }: Props) {
     });
     return getSvgPathFromStroke(outline);
   }, [points, freehandSize, drawing]);
+
+  let glyphIndex = -1;
 
   return (
     <div className="stack">
@@ -151,32 +166,36 @@ export default function TracingPractice({ design, onComplete }: Props) {
           onPointerCancel={handleUp}
           aria-label="사인 따라 그리기 연습 영역"
         >
+          {/* 이름 전체를 트레이싱 페이퍼처럼 옅게 채운 실루엣으로 한 번에 보여준다 */}
           {design.strokes.map((stroke, i) => {
-            const passed = statuses[i] === 'passed';
-            const isCurrent = i === index && !done;
-            const stroked = stroke.kind === 'decoration';
-            const color = passed ? COLORS.ink : isCurrent ? COLORS.primary : COLORS.guide;
+            if (stroke.kind === 'decoration') {
+              return (
+                <path key={i} d={stroke.d} fill="none" stroke={COLORS.guide} strokeWidth={design.strokeWidth} strokeLinecap="round" opacity={0.35} />
+              );
+            }
+            glyphIndex += 1;
+            const refIndex = glyphIndex;
             return (
               <path
                 key={i}
-                ref={(el) => (guideRefs.current[i] = el)}
+                ref={(el) => (guideRefs.current[refIndex] = el)}
                 d={stroke.d}
-                fill={passed && !stroked ? COLORS.ink : 'none'}
-                stroke={color}
-                strokeWidth={design.strokeWidth * (isCurrent ? 1.15 : 1)}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={passed ? 1 : isCurrent ? 0.85 : 0.35}
-                strokeDasharray={isCurrent ? `${design.strokeWidth * 0.1} ${design.strokeWidth * 1.6}` : undefined}
+                fill={COLORS.guide}
+                fillRule="nonzero"
+                opacity={0.4}
               />
             );
           })}
-          {/* 사용자 입력 잉크 */}
-          {userPath && <path d={userPath} fill={COLORS.primaryDark} />}
+          {/* 완성된 사용자 획 */}
+          {completedStrokes.map((s, i) => (
+            <path key={i} d={s.d} fill={COLORS.primaryDark} />
+          ))}
+          {/* 그리는 중인 획 */}
+          {currentPath && <path d={currentPath} fill={COLORS.primaryDark} />}
         </svg>
       </div>
 
-      {feedback ? (
+      {feedback && phase === 'result' ? (
         <div className={`banner ${feedback.kind === 'success' ? 'banner--success' : 'banner--retry'}`}>
           <span className="banner__icon" aria-hidden>
             {feedback.kind === 'success' ? '✓' : '↻'}
@@ -190,35 +209,40 @@ export default function TracingPractice({ design, onComplete }: Props) {
           <span className="banner__icon" aria-hidden>
             ✏️
           </span>
-          <span>
-            {done
-              ? '모든 획을 완성했어요!'
-              : `파란색 가이드 획을 손가락으로 따라 그려보세요 (${index + 1}/${strokeCount})`}
-          </span>
+          <span>회색 실루엣을 따라 이름 전체를 한 번에 이어서 그려보세요. 펜을 여러 번 떼도 괜찮아요.</span>
         </div>
       )}
 
-      <div className="controls">
-        <span className="progress">{Math.min(index + (done ? 0 : 1), strokeCount)} / {strokeCount} 획</span>
-        <div className="controls__spacer" />
-        <div className="dots" aria-hidden>
-          {design.strokes.map((_, i) => (
-            <span
-              key={i}
-              className={`dot ${statuses[i] === 'passed' ? 'is-done' : i === index && !done ? 'is-current' : ''}`}
-            />
-          ))}
-        </div>
-      </div>
-
-      {!done && (
+      {phase === 'drawing' && (
         <div className="row">
-          <button className="btn btn--ghost btn--sm" onClick={clearCurrent}>
-            다시 그리기
+          <button className="btn btn--ghost btn--sm" onClick={clearAll} disabled={!hasInk}>
+            지우기
           </button>
-          <button className="btn btn--ghost btn--sm" onClick={skipStroke}>
-            이 획 건너뛰기
+          <button className="btn btn--primary btn--sm" onClick={finish} disabled={completedStrokes.length === 0}>
+            완료
           </button>
+        </div>
+      )}
+
+      {phase === 'result' && (
+        <div className="stack">
+          <div className="row">
+            <button className="btn btn--ghost" onClick={handleSaveSvg}>
+              SVG로 저장
+            </button>
+            <button className="btn btn--ghost" onClick={handleSavePng} disabled={exporting}>
+              {exporting ? '변환 중…' : 'PNG로 저장'}
+            </button>
+          </div>
+          {saved && <p className="subtle">내가 따라 그린 사인이 저장되었어요.</p>}
+          <div className="row">
+            <button className="btn btn--ghost btn--sm" onClick={clearAll}>
+              다시 그리기
+            </button>
+            <button className="btn btn--primary btn--block" onClick={onComplete}>
+              다음으로
+            </button>
+          </div>
         </div>
       )}
     </div>

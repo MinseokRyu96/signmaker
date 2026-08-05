@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { SignatureDesign } from '@/types';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ANIMATION, COLORS } from '@/constants';
+import { buildSignAnimation } from '@/lib/signStrokes';
 
 interface Props {
-  design: SignatureDesign;
+  /** 획순 애니메이션으로 "써 내려갈" 이름 */
+  name: string;
 }
 
 interface Timeline {
@@ -27,10 +28,13 @@ function buildTimeline(lengths: number[]): Timeline {
 
 /**
  * 획순 애니메이션 뷰어 (PRD §5.2)
- * stroke-dasharray/stroke-dashoffset 로 획을 순서대로 그린다.
- * 재생/일시정지/처음부터/배속/스텝(다음 획) 지원.
+ *
+ * signature-animation 기법: 이름을 채우지 않고 필순대로 이어진 중앙선 획으로 두고,
+ * stroke-dashoffset를 줄여 펜이 선을 긋듯 "스스로 그려지게" 한다. 영문은 해당 라이브러리의
+ * 글자 획을, 한글은 같은 방식을 자모 필순 골격에 적용한다.
  */
-export default function StrokeAnimator({ design }: Props) {
+export default function StrokeAnimator({ name }: Props) {
+  const anim = useMemo(() => buildSignAnimation(name), [name]);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
   const lengths = useRef<number[]>([]);
   const playedTime = useRef(0);
@@ -41,33 +45,33 @@ export default function StrokeAnimator({ design }: Props) {
   const [speed, setSpeed] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [currentStroke, setCurrentStroke] = useState(0);
+  const [current, setCurrent] = useState(0);
 
-  const strokeCount = design.strokes.length;
+  const strokeCount = anim.strokes.length;
 
   const applyFrame = useCallback(() => {
     const timeline = buildTimeline(lengths.current);
     const t = playedTime.current;
     let active = 0;
-    pathRefs.current.forEach((el, i) => {
-      if (!el) return;
+    anim.strokes.forEach((_, i) => {
       const len = lengths.current[i] ?? 0;
       const start = timeline.starts[i] ?? 0;
       const dur = timeline.durations[i] ?? 0;
-      let offset: number;
+      let progress: number;
       if (t >= start + dur) {
-        offset = 0;
+        progress = 1;
         active = i;
       } else if (t <= start) {
-        offset = len;
+        progress = 0;
       } else {
-        offset = len * (1 - (t - start) / dur);
+        progress = (t - start) / dur;
         active = i;
       }
-      el.style.strokeDashoffset = `${offset}`;
+      const el = pathRefs.current[i];
+      if (el) el.style.strokeDashoffset = `${len * (1 - progress)}`;
     });
-    setCurrentStroke(active);
-  }, []);
+    setCurrent(active);
+  }, [anim.strokes]);
 
   const stopLoop = useCallback(() => {
     if (rafId.current != null) cancelAnimationFrame(rafId.current);
@@ -81,7 +85,6 @@ export default function StrokeAnimator({ design }: Props) {
       const delta = ts - lastTs.current;
       lastTs.current = ts;
       playedTime.current += delta * speedRef.current;
-
       const timeline = buildTimeline(lengths.current);
       if (playedTime.current >= timeline.total) {
         playedTime.current = timeline.total;
@@ -89,7 +92,7 @@ export default function StrokeAnimator({ design }: Props) {
         stopLoop();
         setIsPlaying(false);
         setFinished(true);
-        setCurrentStroke(strokeCount - 1);
+        setCurrent(strokeCount - 1);
         return;
       }
       applyFrame();
@@ -101,7 +104,6 @@ export default function StrokeAnimator({ design }: Props) {
   const play = useCallback(() => {
     const timeline = buildTimeline(lengths.current);
     if (playedTime.current >= timeline.total) {
-      // 끝난 상태에서 재생 → 처음부터
       playedTime.current = 0;
       setFinished(false);
     }
@@ -118,7 +120,7 @@ export default function StrokeAnimator({ design }: Props) {
   const restart = useCallback(() => {
     playedTime.current = 0;
     setFinished(false);
-    setCurrentStroke(0);
+    setCurrent(0);
     applyFrame();
     setIsPlaying(true);
     stopLoop();
@@ -129,7 +131,6 @@ export default function StrokeAnimator({ design }: Props) {
     pause();
     const timeline = buildTimeline(lengths.current);
     const t = playedTime.current + 1;
-    // 현재 시점 이후 가장 가까운 획 종료 지점으로 점프
     let target = timeline.total;
     for (let i = 0; i < timeline.starts.length; i++) {
       const end = timeline.starts[i] + timeline.durations[i];
@@ -143,57 +144,47 @@ export default function StrokeAnimator({ design }: Props) {
     if (target >= timeline.total) setFinished(true);
   }, [applyFrame, pause]);
 
-  // 배속 변경
   const changeSpeed = useCallback((s: number) => {
     speedRef.current = s;
     setSpeed(s);
   }, []);
 
-  // 디자인이 바뀌면 길이 재측정 후 자동 재생
   useLayoutEffect(() => {
-    lengths.current = pathRefs.current.map((el) => (el ? el.getTotalLength() : 0));
-    pathRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const len = lengths.current[i];
+    lengths.current = pathRefs.current.map((el) => {
+      if (!el) return 0;
+      const len = el.getTotalLength();
       el.style.strokeDasharray = `${len}`;
       el.style.strokeDashoffset = `${len}`;
+      return len;
     });
     playedTime.current = 0;
     setFinished(false);
-    setCurrentStroke(0);
+    setCurrent(0);
+    applyFrame();
     setIsPlaying(true);
     stopLoop();
     rafId.current = requestAnimationFrame(tick);
     return stopLoop;
-    // design.id 기준으로만 재실행
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [design.id]);
+  }, [name]);
 
   useEffect(() => stopLoop, [stopLoop]);
 
   return (
     <div className="stack">
       <div className="stage">
-        <svg viewBox={design.viewBox} preserveAspectRatio="xMidYMid meet" aria-label={`${design.styleName} 획순 애니메이션`}>
-          {/* 완성 채움: 끝나면 서서히 나타남 */}
-          <path
-            d={design.fillPath}
-            fill={COLORS.ink}
-            fillRule="nonzero"
-            style={{ opacity: finished ? 1 : 0, transition: 'opacity 0.45s ease' }}
-          />
-          {/* 획순 outline */}
-          {design.strokes.map((stroke, i) => (
+        <svg viewBox={anim.viewBox} preserveAspectRatio="xMidYMid meet" aria-label="획순 애니메이션">
+          {anim.strokes.map((stroke, i) => (
             <path
               key={i}
               ref={(el) => (pathRefs.current[i] = el)}
               d={stroke.d}
+              transform={stroke.transform}
               fill="none"
-              stroke={stroke.kind === 'decoration' ? COLORS.primary : COLORS.ink}
-              strokeWidth={design.strokeWidth}
+              stroke={COLORS.ink}
+              strokeWidth={anim.strokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
-              style={{ opacity: finished && stroke.kind === 'glyph' ? 0 : 1 }}
             />
           ))}
         </svg>
@@ -227,14 +218,14 @@ export default function StrokeAnimator({ design }: Props) {
 
       <div className="controls">
         <span className="progress">
-          {finished ? '완성!' : `${Math.min(currentStroke + 1, strokeCount)} / ${strokeCount} 획`}
+          {finished ? '완성!' : `${Math.min(current + 1, strokeCount)} / ${strokeCount} 획`}
         </span>
         <div className="controls__spacer" />
         <div className="dots" aria-hidden>
-          {design.strokes.map((_, i) => (
+          {anim.strokes.map((_, i) => (
             <span
               key={i}
-              className={`dot ${finished || i < currentStroke ? 'is-done' : i === currentStroke ? 'is-current' : ''}`}
+              className={`dot ${finished || i < current ? 'is-done' : i === current ? 'is-current' : ''}`}
             />
           ))}
         </div>

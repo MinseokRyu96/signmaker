@@ -88,6 +88,72 @@ export async function exportPng(
   }
 }
 
+/** 사용자가 직접 따라 그린 잉크 획들로 SVG 문자열을 만든다 (워터마크 없음) */
+export function buildUserTraceSvgString(
+  strokeDs: string[],
+  viewBox: string,
+  width: number,
+  height: number,
+  options: RenderOptions = {},
+): string {
+  const { color = COLORS.ink, background = null } = options;
+  const [minX, minY] = viewBox.split(' ');
+
+  const bg = background ? `<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${background}"/>` : '';
+  const ink = strokeDs.map((d) => `<path d="${d}" fill="${color}"/>`).join('');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${width}" height="${height}">${bg}${ink}</svg>`;
+}
+
+/** 사용자가 따라 그린 결과를 SVG로 저장 */
+export function exportUserTraceSvg(
+  strokeDs: string[],
+  viewBox: string,
+  width: number,
+  height: number,
+  name: string,
+  options?: RenderOptions,
+): void {
+  const svg = buildUserTraceSvgString(strokeDs, viewBox, width, height, options);
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  triggerDownload(blob, `my_sign_${sanitize(name)}.svg`);
+}
+
+/** 사용자가 따라 그린 결과를 PNG로 저장 */
+export async function exportUserTracePng(
+  strokeDs: string[],
+  viewBox: string,
+  width: number,
+  height: number,
+  name: string,
+  options: RenderOptions & { targetWidth?: number } = {},
+): Promise<void> {
+  const { targetWidth = 1200, ...renderOptions } = options;
+  const svg = buildUserTraceSvgString(strokeDs, viewBox, width, height, renderOptions);
+  const scale = targetWidth / width;
+  const canvasW = Math.round(width * scale);
+  const canvasH = Math.round(height * scale);
+
+  const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+
+  try {
+    const img = await loadImage(url);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas 2d 컨텍스트를 가져올 수 없습니다.');
+    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('PNG 변환에 실패했습니다.');
+    triggerDownload(blob, `my_sign_${sanitize(name)}.png`);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
