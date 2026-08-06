@@ -151,8 +151,6 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
     return getSvgPathFromStroke(outline);
   }, [points, freehandSize, drawing]);
 
-  let glyphIndex = -1;
-
   return (
     <div className="stack">
       <div className="stage">
@@ -167,25 +165,16 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
           aria-label="사인 따라 그리기 연습 영역"
         >
           {/* 이름 전체를 트레이싱 페이퍼처럼 옅게 채운 실루엣으로 한 번에 보여준다 */}
-          {design.strokes.map((stroke, i) => {
-            if (stroke.kind === 'decoration') {
-              return (
-                <path key={i} d={stroke.d} fill="none" stroke={COLORS.guide} strokeWidth={design.strokeWidth} strokeLinecap="round" opacity={0.35} />
-              );
-            }
-            glyphIndex += 1;
-            const refIndex = glyphIndex;
-            return (
-              <path
-                key={i}
-                ref={(el) => (guideRefs.current[refIndex] = el)}
-                d={stroke.d}
-                fill={COLORS.guide}
-                fillRule="nonzero"
-                opacity={0.4}
-              />
-            );
-          })}
+          {design.strokes.map((stroke, i) => (
+            <path
+              key={i}
+              ref={(el) => (guideRefs.current[i] = el)}
+              d={stroke.d}
+              fill={COLORS.guide}
+              fillRule="nonzero"
+              opacity={0.4}
+            />
+          ))}
           {/* 완성된 사용자 획 */}
           {completedStrokes.map((s, i) => (
             <path key={i} d={s.d} fill={COLORS.primaryDark} />

@@ -11,19 +11,6 @@ export default function SignatureThumb({ design, color = COLORS.ink }: Props) {
   return (
     <svg viewBox={design.viewBox} preserveAspectRatio="xMidYMid meet" aria-label={`${design.styleName} 미리보기`}>
       <path d={design.fillPath} fill={color} fillRule="nonzero" />
-      {design.strokes
-        .filter((s) => s.kind === 'decoration')
-        .map((s, i) => (
-          <path
-            key={i}
-            d={s.d}
-            fill="none"
-            stroke={color}
-            strokeWidth={design.strokeWidth}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
     </svg>
   );
 }

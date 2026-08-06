@@ -41,7 +41,6 @@ src/
 │  ├─ latinSignPaths.ts    # signature-animation 유래 영문 52자 중앙선 path 데이터
 │  ├─ hangul.ts            # 한글 음절 → 초성/중성/종성 분해 유틸
 │  ├─ hangulStrokes.ts     # 자모별 필순 스켈레톤 좌표
-│  ├─ calligraphy.ts       # 스켈레톤 스무딩(smoothPath) 등 공용 헬퍼
 │  ├─ scoring.ts           # 리샘플 + 평균 거리 채점
 │  ├─ freehand.ts          # perfect-freehand outline → SVG path
 │  └─ export.ts            # SVG/PNG 내보내기(시안·사용자 트레이싱 공용)
@@ -52,7 +51,7 @@ src/
    └─ SignatureThumb.tsx   # 완성 화면의 정적 사인 미리보기
 ```
 
-> `signature.ts` / `fonts.ts` / `DesignCard.tsx`와 `public/fonts/` 폰트 파일들은 이전 버전(폰트 기반 시안 갤러리)의 잔재로, 현재 플로우에서는 더 이상 참조되지 않습니다. 소스에는 남아 있지만 앱 번들(JS)에는 포함되지 않습니다 — 단, `public/fonts/`는 Vite가 정적 파일을 그대로 복사하므로 빌드 산출물 용량에는 영향을 줍니다([알려진 한계](#️-알려진-한계) 참고).
+모든 파일이 현재 플로우에서 실제로 쓰입니다 — 이전 버전(폰트 기반 시안 갤러리)에 쓰였던 `signature.ts` / `fonts.ts` / `DesignCard.tsx`와 `public/fonts/` 폰트 자산은 정리했습니다.
 
 ## 🚀 실행
 
@@ -76,7 +75,6 @@ npm run ait:build
 ## 🔤 출처 · 라이선스
 
 - 영문 손글씨 획 데이터: [`Ayo-Osota/signature-animation`](https://github.com/Ayo-Osota/signature-animation) — **ISC License**
-- (레거시, 미사용) 번들 폰트: `public/fonts/`는 모두 **SIL Open Font License 1.1**(상업적 이용 가능). 목록·저작권·전문은 [`public/fonts/LICENSE.md`](public/fonts/LICENSE.md) 참고.
 
 ## 🗺 로드맵
 
@@ -88,4 +86,3 @@ npm run ait:build
 - **영문 이름만 지원**합니다. 한글 자모 필순 스켈레톤 자체는 `hangul.ts`/`hangulStrokes.ts`에 구현돼 있지만, 현재 입력 UI가 영문만 받도록 제한돼 있어 연결되어 있지 않습니다.
 - 손글씨 스타일은 이름·문자 조합에 대해 **결정적으로 하나만** 생성됩니다(다른 느낌으로 다시 생성하는 기능 없음).
 - 채점은 평균 거리 기반 1차 방식으로, 초기값은 관대하게(`passDistanceRatio: 0.06`) 설정. 피드백 기반 튜닝 권장.
-- `public/fonts/`(약 37MB, 이전 버전의 폰트 기반 시안 갤러리 잔재)가 현재 앱에서는 쓰이지 않지만, Vite가 `public/`을 통째로 정적 복사하기 때문에 빌드 산출물 용량을 불필요하게 늘립니다. 실제 배포 전 정리(삭제 또는 별도 아카이브)를 권장합니다.
