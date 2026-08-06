@@ -10,9 +10,9 @@ import { defineConfig } from '@apps-in-toss/web-framework/config';
 export default defineConfig({
   appName: 'my-sign',
   brand: {
-    displayName: 'AI 사인 제작기',
+    displayName: '나만의사인',
     primaryColor: '#3182F6',
-    icon: '',
+    icon: 'https://static.toss.im/appsintoss/61085/10f109b0-7133-4e63-9d71-2edb19e1edf9.png',
   },
   web: {
     host: 'localhost',
