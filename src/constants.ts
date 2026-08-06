@@ -1,24 +1,13 @@
 /**
- * 앱 전역 설정값. PRD §5.3 / §10 에 따라 채점 관대함(threshold)은
- * 이곳에서 조정한다. 초기값은 "느슨하게" 잡고 사용자 피드백으로 튜닝한다.
+ * 앱 전역 설정값. 채점 관대함(threshold)은 이곳에서 조정한다.
+ * 초기값은 "느슨하게" 잡고 사용자 피드백으로 튜닝한다.
  */
-
-/** 시안 생성 시 내부 좌표계에서 사용하는 기준 글자 크기(px) */
-export const DESIGN_FONT_SIZE = 200;
-
-/** viewBox 여백 (px, 내부 좌표계) */
-export const DESIGN_PADDING = 40;
 
 /** 최대 입력 글자 수 */
 export const MAX_NAME_LENGTH = 12;
 
-/** 생성할 시안 개수 */
-export const DESIGN_COUNT = 10;
-
 /** 트레이싱 채점 설정 */
 export const SCORING = {
-  /** 기준 path를 몇 개의 점으로 리샘플할지 */
-  guideSamples: 120,
   /** 사용자 경로를 몇 개의 점으로 리샘플할지 */
   userSamples: 80,
   /**

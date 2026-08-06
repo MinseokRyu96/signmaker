@@ -19,18 +19,7 @@ export function buildSvgString(design: SignatureDesign, options: RenderOptions =
 
   const glyphs = `<path d="${design.fillPath}" fill="${color}" fill-rule="nonzero"/>`;
 
-  const decorations = design.strokes
-    .filter((s) => s.kind === 'decoration')
-    .map(
-      (s) =>
-        `<path d="${s.d}" fill="none" stroke="${color}" stroke-width="${design.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`,
-    )
-    .join('');
-
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${design.viewBox}" width="${w}" height="${h}">` +
-    `${bg}${glyphs}${decorations}</svg>`
-  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${design.viewBox}" width="${w}" height="${h}">${bg}${glyphs}</svg>`;
 }
 
 function sanitize(name: string): string {

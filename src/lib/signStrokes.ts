@@ -9,10 +9,38 @@
 import { getStroke } from 'perfect-freehand';
 import type { SignatureDesign, Stroke } from '@/types';
 import { COMPOUND_JONGSEONG, DOUBLE_CONSONANT_BASE, decomposeHangul } from './hangul';
-import { BASE_CONSONANT, BASE_VOWEL, resolveChoStrokes, type SkeletonStroke } from './hangulStrokes';
-import { smoothPath } from './calligraphy';
+import { BASE_CONSONANT, BASE_VOWEL, resolveChoStrokes, type SkeletonPoint, type SkeletonStroke } from './hangulStrokes';
 import { getSvgPathFromStroke } from './freehand';
 import { LATIN_SIGN } from './latinSignPaths';
+
+/** Catmull-Rom 스플라인으로 꺾인 스켈레톤을 부드러운 곡선 점열로 보간한다. */
+function smoothPath(points: SkeletonPoint[], samplesPerSeg: number): SkeletonPoint[] {
+  if (points.length < 2) return points;
+  if (points.length === 2) {
+    const [a, b] = points;
+    const out: SkeletonPoint[] = [];
+    for (let i = 0; i <= samplesPerSeg; i++) {
+      const t = i / samplesPerSeg;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+    return out;
+  }
+  const pts = [points[0], ...points, points[points.length - 1]];
+  const out: SkeletonPoint[] = [];
+  for (let i = 0; i < pts.length - 3; i++) {
+    const [p0, p1, p2, p3] = [pts[i], pts[i + 1], pts[i + 2], pts[i + 3]];
+    for (let j = 0; j < samplesPerSeg; j++) {
+      const t = j / samplesPerSeg;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const x = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const y = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([x, y]);
+    }
+  }
+  out.push(points[points.length - 1]);
+  return out;
+}
 
 export interface SignStroke {
   /** 중앙선 path (self-drawing 대상) */
@@ -94,7 +122,7 @@ function jamoSkeleton(ch: string, originX: number, size: number): [number, numbe
           ]
         : [rect];
     groups.forEach((strokes, gi) => {
-      strokes.forEach((sk) => out.push(smoothPath(place(sk, rects[gi]), 8) as [number, number][]));
+      strokes.forEach((sk) => out.push(smoothPath(place(sk, rects[gi]), 8)));
     });
   };
 
@@ -183,7 +211,7 @@ export function buildSignDesign(name: string, id: string): SignatureDesign {
       last: true,
     });
     const d = getSvgPathFromStroke(outline);
-    strokes.push({ d, kind: 'glyph', points: s.points });
+    strokes.push({ d, points: s.points });
     fillParts.push(d);
   });
 
@@ -192,8 +220,6 @@ export function buildSignDesign(name: string, id: string): SignatureDesign {
     id,
     styleName: '손글씨 서명',
     description: '펜으로 흘려 쓴 실제 손글씨 · 획순과 동일',
-    fontKey: 'sign',
-    decorations: [],
     strokes,
     fillPath: fillParts.join(' '),
     viewBox: anim.viewBox,
