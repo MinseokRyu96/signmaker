@@ -8,7 +8,7 @@ import { defineConfig } from '@apps-in-toss/web-framework/config';
  * 로컬 개발은 `npm run dev`(vite), 토스 샌드박스/배포는 `npm run ait:dev` / `npm run ait:build`.
  */
 export default defineConfig({
-  appName: 'signmaker',
+  appName: 'my-sign',
   brand: {
     displayName: 'AI 사인 제작기',
     primaryColor: '#3182F6',
