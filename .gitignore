@@ -8,6 +8,10 @@ dist/
 dist-ssr/
 *.local
 
+# 앱인토스(ait) 빌드 아티팩트/캐시 — `npm run ait:build`가 생성, 커밋 대상 아님
+*.ait
+.granite/
+
 # logs
 npm-debug.log*
 yarn-debug.log*

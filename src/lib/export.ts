@@ -1,3 +1,4 @@
+import { saveBase64Data } from '@apps-in-toss/web-framework';
 import type { SignatureDesign } from '@/types';
 import { COLORS } from '@/constants';
 
@@ -38,11 +39,40 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** SVG(벡터) 다운로드 */
-export function exportSvg(design: SignatureDesign, name: string, options?: RenderOptions): void {
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      // "data:<mime>;base64,AAAA..." → 순수 base64만 추출
+      resolve(result.slice(result.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('파일을 읽는 데 실패했습니다.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * 파일을 기기에 저장한다.
+ * 토스 앱 WebView 안에서는 `<a download>` blob 트릭이 동작하지 않으므로, 먼저 앱인토스
+ * 네이티브 브릿지(saveBase64Data)로 저장을 시도한다. 이 브릿지는 토스 앱/샌드박스 밖
+ * (일반 브라우저, 로컬 개발 서버)에서는 즉시 실패하므로 그 경우엔 기존 blob 다운로드로
+ * 폴백해 로컬 개발 중에도 저장 동작을 확인할 수 있게 한다.
+ */
+async function saveFile(blob: Blob, filename: string, mimeType: string): Promise<void> {
+  try {
+    const data = await blobToBase64(blob);
+    await saveBase64Data({ data, fileName: filename, mimeType });
+  } catch {
+    triggerDownload(blob, filename);
+  }
+}
+
+/** SVG(벡터) 저장 */
+export async function exportSvg(design: SignatureDesign, name: string, options?: RenderOptions): Promise<void> {
   const svg = buildSvgString(design, options);
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  triggerDownload(blob, `sign_${sanitize(name)}_${design.styleName}.svg`);
+  await saveFile(blob, `sign_${sanitize(name)}_${sanitize(design.styleName)}.svg`, 'image/svg+xml');
 }
 
 /** PNG(래스터) 다운로드. 투명 배경 기본, targetWidth 픽셀로 렌더 */
@@ -71,7 +101,7 @@ export async function exportPng(
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('PNG 변환에 실패했습니다.');
-    triggerDownload(blob, `sign_${sanitize(name)}_${design.styleName}.png`);
+    await saveFile(blob, `sign_${sanitize(name)}_${sanitize(design.styleName)}.png`, 'image/png');
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -95,17 +125,17 @@ export function buildUserTraceSvgString(
 }
 
 /** 사용자가 따라 그린 결과를 SVG로 저장 */
-export function exportUserTraceSvg(
+export async function exportUserTraceSvg(
   strokeDs: string[],
   viewBox: string,
   width: number,
   height: number,
   name: string,
   options?: RenderOptions,
-): void {
+): Promise<void> {
   const svg = buildUserTraceSvgString(strokeDs, viewBox, width, height, options);
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  triggerDownload(blob, `my_sign_${sanitize(name)}.svg`);
+  await saveFile(blob, `my_sign_${sanitize(name)}.svg`, 'image/svg+xml');
 }
 
 /** 사용자가 따라 그린 결과를 PNG로 저장 */
@@ -137,7 +167,7 @@ export async function exportUserTracePng(
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('PNG 변환에 실패했습니다.');
-    triggerDownload(blob, `my_sign_${sanitize(name)}.png`);
+    await saveFile(blob, `my_sign_${sanitize(name)}.png`, 'image/png');
   } finally {
     URL.revokeObjectURL(url);
   }

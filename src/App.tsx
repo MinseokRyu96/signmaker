@@ -50,8 +50,14 @@ export default function App() {
     });
   }, []);
 
-  const handleExportSvg = useCallback(() => {
-    if (design) exportSvg(design, name);
+  const handleExportSvg = useCallback(async () => {
+    if (!design) return;
+    setExporting(true);
+    try {
+      await exportSvg(design, name);
+    } finally {
+      setExporting(false);
+    }
   }, [design, name]);
 
   const handleExportPng = useCallback(async () => {
@@ -133,11 +139,11 @@ export default function App() {
 
             <div className="stack">
               <div className="row">
-                <button className="btn btn--primary" onClick={handleExportSvg}>
-                  SVG 저장
+                <button className="btn btn--primary" onClick={handleExportSvg} disabled={exporting}>
+                  {exporting ? '저장 중…' : 'SVG 저장'}
                 </button>
                 <button className="btn btn--primary" onClick={handleExportPng} disabled={exporting}>
-                  {exporting ? '변환 중…' : 'PNG 저장'}
+                  {exporting ? '저장 중…' : 'PNG 저장'}
                 </button>
               </div>
               <button className="btn btn--ghost btn--block" onClick={() => setStep('practice')}>
