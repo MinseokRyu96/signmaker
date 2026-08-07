@@ -112,15 +112,20 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
     setPhase('result');
   }, [completedStrokes, diagonal]);
 
-  const handleSaveSvg = useCallback(() => {
-    exportUserTraceSvg(
-      completedStrokes.map((s) => s.d),
-      design.viewBox,
-      design.width,
-      design.height,
-      name,
-    );
-    setSaved('svg');
+  const handleSaveSvg = useCallback(async () => {
+    setExporting(true);
+    try {
+      await exportUserTraceSvg(
+        completedStrokes.map((s) => s.d),
+        design.viewBox,
+        design.width,
+        design.height,
+        name,
+      );
+      setSaved('svg');
+    } finally {
+      setExporting(false);
+    }
   }, [completedStrokes, design, name]);
 
   const handleSavePng = useCallback(async () => {
@@ -216,11 +221,11 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
       {phase === 'result' && (
         <div className="stack">
           <div className="row">
-            <button className="btn btn--ghost" onClick={handleSaveSvg}>
-              SVG로 저장
+            <button className="btn btn--ghost" onClick={handleSaveSvg} disabled={exporting}>
+              {exporting ? '저장 중…' : 'SVG로 저장'}
             </button>
             <button className="btn btn--ghost" onClick={handleSavePng} disabled={exporting}>
-              {exporting ? '변환 중…' : 'PNG로 저장'}
+              {exporting ? '저장 중…' : 'PNG로 저장'}
             </button>
           </div>
           {saved && <p className="subtle">내가 따라 그린 사인이 저장되었어요.</p>}
