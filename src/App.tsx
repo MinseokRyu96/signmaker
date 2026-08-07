@@ -22,6 +22,7 @@ export default function App() {
   const [design, setDesign] = useState<SignatureDesign | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleGenerate = useCallback((value: string) => {
     setError(null);
@@ -53,8 +54,11 @@ export default function App() {
   const handleExportSvg = useCallback(async () => {
     if (!design) return;
     setExporting(true);
+    setSaveError(null);
     try {
       await exportSvg(design, name);
+    } catch {
+      setSaveError('SVG 저장에 실패했어요. 다시 시도해 주세요.');
     } finally {
       setExporting(false);
     }
@@ -63,8 +67,11 @@ export default function App() {
   const handleExportPng = useCallback(async () => {
     if (!design) return;
     setExporting(true);
+    setSaveError(null);
     try {
       await exportPng(design, name);
+    } catch {
+      setSaveError('PNG 저장에 실패했어요. 다시 시도해 주세요.');
     } finally {
       setExporting(false);
     }
@@ -136,6 +143,8 @@ export default function App() {
               </div>
               <p className="result-caption">{name} 님의 사인</p>
             </div>
+
+            {saveError && <p className="err">{saveError}</p>}
 
             <div className="stack">
               <div className="row">

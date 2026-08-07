@@ -37,6 +37,7 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [saved, setSaved] = useState<'svg' | 'png' | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const diagonal = useMemo(() => Math.hypot(design.width, design.height), [design.width, design.height]);
   const freehandSize = design.strokeWidth * 1.3;
@@ -114,6 +115,7 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
 
   const handleSaveSvg = useCallback(async () => {
     setExporting(true);
+    setSaveError(null);
     try {
       await exportUserTraceSvg(
         completedStrokes.map((s) => s.d),
@@ -123,6 +125,8 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
         name,
       );
       setSaved('svg');
+    } catch {
+      setSaveError('SVG 저장에 실패했어요. 다시 시도해 주세요.');
     } finally {
       setExporting(false);
     }
@@ -130,6 +134,7 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
 
   const handleSavePng = useCallback(async () => {
     setExporting(true);
+    setSaveError(null);
     try {
       await exportUserTracePng(
         completedStrokes.map((s) => s.d),
@@ -139,6 +144,8 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
         name,
       );
       setSaved('png');
+    } catch {
+      setSaveError('PNG 저장에 실패했어요. 다시 시도해 주세요.');
     } finally {
       setExporting(false);
     }
@@ -229,6 +236,7 @@ export default function TracingPractice({ design, name, onComplete }: Props) {
             </button>
           </div>
           {saved && <p className="subtle">내가 따라 그린 사인이 저장되었어요.</p>}
+          {saveError && <p className="err">{saveError}</p>}
           <div className="row">
             <button className="btn btn--ghost" onClick={clearAll}>
               다시 그리기
