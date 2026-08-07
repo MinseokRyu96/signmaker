@@ -22,6 +22,12 @@ export default defineConfig({
       build: 'vite build',
     },
   },
+  // 미니앱이 자체 헤더(App.tsx의 .app__header)와 뒤로가기 버튼을 이미 그리므로,
+  // 네이티브 내비게이션 바의 뒤로가기/타이틀은 꺼서 중복 노출을 막는다.
+  navigationBar: {
+    withBackButton: false,
+    withTitle: false,
+  },
   permissions: [],
   outdir: 'dist',
 });
